@@ -1419,7 +1419,7 @@
                         "length": 40,
                         "digital_marker": "ON",
                         "axis_angle": 0,
-                        "amplitude": 0.08631981494328905,
+                        "amplitude": 0.19631981494328904,
                         "alpha": -0.32000000000000206,
                         "anharmonicity": "#/qubits/q4/anharmonicity",
                         "detuning": 200000.0,
