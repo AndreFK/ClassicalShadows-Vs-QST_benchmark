@@ -1,0 +1,25 @@
+{
+    "ds": "./ds.h5",
+    "shadow_outcomes": "./arrays.npz#shadow_outcomes",
+    "shadow_unitary_ids": "./arrays.npz#shadow_unitary_ids",
+    "outcomes": "./arrays.npz#outcomes",
+    "unitary_ids": "./arrays.npz#unitary_ids",
+    "pauli_distribution_figure": "./pauli_distribution_figure.png",
+    "outcome_figure": "./outcome_figure.png",
+    "initial_parameters": {
+        "qubits": [
+            "q4"
+        ],
+        "use_state_discrimination": true,
+        "shadow_size": 1000,
+        "num_averages": 1,
+        "flux_point_joint_or_independent": "independent",
+        "reset_type_thermal_or_active": "active",
+        "simulate": false,
+        "simulation_duration_ns": 2500,
+        "timeout": 100,
+        "load_data_id": null,
+        "multiplexed": false,
+        "seed": 345324
+    }
+}

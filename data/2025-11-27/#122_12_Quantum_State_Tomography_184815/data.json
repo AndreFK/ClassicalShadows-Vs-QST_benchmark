@@ -1,0 +1,22 @@
+{
+    "bloch_vectors": {
+        "q4": "./arrays.npz#bloch_vectors.q4"
+    },
+    "density_matrices": {
+        "q4": "./arrays.npz#density_matrices.q4"
+    },
+    "figure": "./figure.png",
+    "initial_parameters": {
+        "qubits": [
+            "q4"
+        ],
+        "use_state_discrimination": true,
+        "num_shots_per_basis": 1000,
+        "flux_point_joint_or_independent": "independent",
+        "reset_type_thermal_or_active": "active",
+        "simulate": false,
+        "simulation_duration_ns": 2500,
+        "timeout": 100,
+        "load_data_id": null
+    }
+}

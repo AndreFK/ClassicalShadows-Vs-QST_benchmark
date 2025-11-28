@@ -1,0 +1,114 @@
+{
+    "created_at": "2025-11-27T19:12:25-06:00",
+    "metadata": {
+        "description": "Quantum State Tomography:\nMeasures \u27e8\u03c3x\u27e9, \u27e8\u03c3y\u27e9, \u27e8\u03c3z\u27e9 by repeatedly preparing the state and\nmeasuring in the X, Y, Z bases. Reconstructs the Bloch vector and\ndensity matrix for comparison with classical shadows.\n",
+        "run_start": "2025-11-27T19:12:15.079-06:00",
+        "run_end": "2025-11-27T19:12:25.090-06:00",
+        "name": "12_Quantum_State_Tomography",
+        "data_path": "2025-11-27/#124_12_Quantum_State_Tomography_191225"
+    },
+    "data": {
+        "parameters": {
+            "model": {
+                "qubits": [
+                    "q4"
+                ],
+                "use_state_discrimination": true,
+                "num_shots_per_basis": 1000,
+                "flux_point_joint_or_independent": "independent",
+                "reset_type_thermal_or_active": "active",
+                "simulate": false,
+                "simulation_duration_ns": 2500,
+                "timeout": 100,
+                "load_data_id": null
+            },
+            "schema": {
+                "additionalProperties": false,
+                "properties": {
+                    "qubits": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": [
+                            "q6"
+                        ],
+                        "title": "Qubits"
+                    },
+                    "use_state_discrimination": {
+                        "default": true,
+                        "title": "Use State Discrimination",
+                        "type": "boolean"
+                    },
+                    "num_shots_per_basis": {
+                        "default": 1000,
+                        "title": "Num Shots Per Basis",
+                        "type": "integer"
+                    },
+                    "flux_point_joint_or_independent": {
+                        "default": "independent",
+                        "enum": [
+                            "joint",
+                            "independent"
+                        ],
+                        "title": "Flux Point Joint Or Independent",
+                        "type": "string"
+                    },
+                    "reset_type_thermal_or_active": {
+                        "default": "active",
+                        "enum": [
+                            "thermal",
+                            "active"
+                        ],
+                        "title": "Reset Type Thermal Or Active",
+                        "type": "string"
+                    },
+                    "simulate": {
+                        "default": false,
+                        "title": "Simulate",
+                        "type": "boolean"
+                    },
+                    "simulation_duration_ns": {
+                        "default": 2500,
+                        "title": "Simulation Duration Ns",
+                        "type": "integer"
+                    },
+                    "timeout": {
+                        "default": 100,
+                        "title": "Timeout",
+                        "type": "integer"
+                    },
+                    "load_data_id": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": null,
+                        "title": "Load Data Id"
+                    }
+                },
+                "title": "TomographyParameters",
+                "type": "object"
+            }
+        },
+        "outcomes": {
+            "q4": "successful"
+        },
+        "quam": "./quam_state"
+    },
+    "id": 124,
+    "parents": [
+        123
+    ]
+}

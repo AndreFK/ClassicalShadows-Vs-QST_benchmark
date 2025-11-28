@@ -32,6 +32,7 @@ from typing import Literal, Optional, List, Callable
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
+import time
 
 
 # %% {Node_parameters}
@@ -112,18 +113,13 @@ def apply_pauli_basis_rotation(qubit: Transmon, pauli_id: int):
 def apply_circuit_template(qubit: Transmon):
     """
     Apply the circuit template to the qubit.
-    This is a placeholder - users can modify this function to apply their desired circuit.
-    By default, applies identity (no gates).
+    Prepares the |+> state by applying a Hadamard gate (Y90 rotation).
     
     Args:
         qubit: The qubit to apply the circuit to
     """
-    # Default: identity (no gates)
-    # Users can modify this to apply their circuit, e.g.:
-    # qubit.xy.play("x90")
-    # qubit.xy.wait(100)
-    # qubit.xy.play("y90")
-    pass
+    # Prepare |+> state: apply Y90 rotation (Hadamard)
+    qubit.xy.play("y90")
 
 
 # %% {QUA_program}
@@ -278,6 +274,8 @@ elif node.parameters.load_data_id is None:
     # Prepare data for saving
     node.results = {}
     with qm_session(qmm, config, timeout=node.parameters.timeout) as qm:
+        # Record start time
+        start_time = time.time()
         if not node.parameters.multiplexed:
             job = qm.execute(classical_shadow_individual)
         else:
@@ -288,6 +286,11 @@ elif node.parameters.load_data_id is None:
             snapshot = results.fetch_all()[0]
             # Progress bar
             progress_counter(snapshot, shadow_size, start_time=results.start_time)
+        # Record end time after job completes
+        end_time = time.time()
+        execution_time = end_time - start_time
+        node.results["execution_time_seconds"] = execution_time
+        print(f"Classical shadow job completed in {execution_time:.2f} seconds ({execution_time/60:.2f} minutes)")
 
     # %% {Data_fetching_and_dataset_creation}
     if node.parameters.load_data_id is None:
@@ -342,16 +345,45 @@ if not node.parameters.simulate:
         axes = [axes]
     
     for i, (ax, qubit) in enumerate(zip(axes, qubits)):
-        pauli_counts = np.bincount(shadow_unitary_ids[:, i], minlength=3)
+        
+        ids_for_qubit_i = shadow_unitary_ids[i, :]
+        pauli_counts = np.bincount(ids_for_qubit_i, minlength=3)
         ax.bar(['X', 'Y', 'Z'], pauli_counts, color=['red', 'green', 'blue'], alpha=0.7)
         ax.set_title(f"{qubit.name} - Pauli Measurement Distribution")
         ax.set_xlabel("Pauli Basis")
-        ax.set_ylabel("Count")
-        ax.grid(True, alpha=0.3)
     
     plt.tight_layout()
     plt.show()
-    node.results["figure"] = plt.gcf()
+    node.results["pauli_distribution_figure"] = plt.gcf()
+    
+    fig, axes = plt.subplots(1, num_qubits, figsize=(5 * num_qubits, 4))
+    if num_qubits == 1:
+        axes = [axes]
+
+    for i, (ax, qubit) in enumerate(zip(axes, qubits)):
+        outcomes_i = shadow_outcomes[i, :]       # ±1 values, shape: (shadow_size,)
+        basis_i = shadow_unitary_ids[i, :]       # 0=X,1=Y,2=Z
+
+        means = []
+        labels = ['X', 'Y', 'Z']
+        for b in range(3):
+            mask = (basis_i == b)
+            if np.any(mask):
+                means.append(outcomes_i[mask].mean())
+            else:
+                means.append(np.nan)  # no shots in this basis
+
+        ax.bar(labels, means, alpha=0.7)
+        ax.set_ylim(-1.1, 1.1)
+        ax.axhline(0, color='black', linewidth=0.5)
+        ax.set_title(f"{qubit.name} - ⟨Outcome⟩ per Pauli Basis")
+        ax.set_xlabel("Pauli Basis")
+        ax.set_ylabel("Average Outcome (⟨σ⟩)")
+        ax.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    plt.show()
+    node.results["outcome_figure"] = plt.gcf()
 
     # %% {Save_results}
     if not node.parameters.simulate:
