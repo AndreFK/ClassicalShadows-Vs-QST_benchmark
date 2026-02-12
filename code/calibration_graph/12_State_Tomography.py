@@ -15,7 +15,7 @@ import time
 
 # %% {Node_parameters}
 class TomographyParameters(NodeParameters):
-    qubits: Optional[List[str]] = ["q6"]
+    qubits: Optional[List[str]] = ["q4"]
     use_state_discrimination: bool = True
     num_shots_per_basis: int = 1000   # shots per {X,Y,Z}
     flux_point_joint_or_independent: Literal["joint", "independent"] = "independent"
@@ -26,7 +26,7 @@ class TomographyParameters(NodeParameters):
     load_data_id: Optional[int] = None
 
 description = """Quantum State Tomography:
-Measures ⟨σx⟩, ⟨σy⟩, ⟨σz⟩ by repeatedly preparing the state and
+Measures <sigma_x>, <sigma_y>, <sigma_z> by repeatedly preparing the state and
 measuring in the X, Y, Z bases. Reconstructs the Bloch vector and
 density matrix for comparison with classical shadows.
 """
@@ -78,7 +78,7 @@ def apply_circuit_template(qubit: Transmon):
 # %% {QUA_program}
 with program() as tomography_prog:
     shot = declare(int)
-    pauli_id = declare(int)   # <-- NEW
+    pauli_id = declare(int) 
 
     I, I_st, Q, Q_st, n, n_st = qua_declaration(num_qubits=num_qubits)
     state_x = [declare(int) for _ in range(num_qubits)]
@@ -175,7 +175,6 @@ with program() as tomography_prog:
             readout_state(qubit, state_z[i])
             save(state_z[i], state_z_st[i])
 
-    # --- Stream processing: average each basis separately ---
     with stream_processing():
         for i in range(num_qubits):
             state_x_st[i].buffer(n_shots).map(FUNCTIONS.average()).save(f"mean_x_q{i}")
@@ -233,8 +232,6 @@ if node.parameters.load_data_id is None:
         my = handles.get(f"mean_y_q{i}").fetch_all()
         mz = handles.get(f"mean_z_q{i}").fetch_all()
 
-        # convert 0/1 → ±1 before averaging:
-        # FPGA already averaged in {0,1}; mapping is: ⟨σ⟩ = 2⟨state⟩ - 1
         mx = 2 * mx - 1
         my = 2 * my - 1
         mz = 2 * mz - 1
@@ -244,11 +241,61 @@ if node.parameters.load_data_id is None:
 
         rho = 0.5 * (Id + r[0]*sx + r[1]*sy + r[2]*sz)
         density_matrices[qubit.name] = rho
+    
+    bloch_vectors_dict = {}
+    for qubit_name, r in bloch_vectors.items():
+        bloch_vectors_dict[qubit_name] = {"X": float(r[0]), "Y": float(r[1]), "Z": float(r[2])}
+    
+    # Convert complex numbers to JSON-serializable format: [real, imag] for each element
+    density_matrices_list = {}
+    for qubit_name, rho in density_matrices.items():
+        rho_list = []
+        for row in rho:
+            rho_list.append([[float(z.real), float(z.imag)] for z in row])
+        density_matrices_list[qubit_name] = rho_list
 
     node.results["bloch_vectors"] = bloch_vectors
-    node.results["density_matrices"] = density_matrices
+    node.results["bloch_vectors_tomography"] = bloch_vectors_dict  
+    node.results["density_matrices"] = density_matrices  
+    node.results["density_matrices_tomography"] = density_matrices_list  
+    
+    # Compute fidelities with |+> state: F = (1 + rX)/2
+    fidelities_tomography = {}
+    for qubit in qubits:
+        rX = float(bloch_vectors_dict[qubit.name]["X"])
+        # For |+> = (|0> + |1>)/sqrt(2), F = (1 + rX)/2
+        fidelities_tomography[qubit.name] = 0.5 * (1.0 + rX)
+    
+    node.results["fidelities_tomography"] = fidelities_tomography
+    
+    # Count basis usage for each qubit 
+    n_shots = node.parameters.num_shots_per_basis
+    basis_counts = {}
+    for qubit in qubits:
+        basis_counts[qubit.name] = {
+            'X': n_shots,
+            'Y': n_shots,
+            'Z': n_shots
+        }
+    
+    print(f"Quantum State Tomography completed:")
+    print(f"  Number of qubits: {num_qubits}")
+    print(f"  Shots per basis: {n_shots}")
+    print(f"  Total shots per qubit: {n_shots * 3}")
+    print(f"\nBasis counts per qubit:")
+    for qubit_name, counts in basis_counts.items():
+        print(f"  {qubit_name}: X={counts['X']}, Y={counts['Y']}, Z={counts['Z']}")
+    
+    print(f"\nBloch vectors from tomography:")
+    for qubit_name, bloch in bloch_vectors_dict.items():
+        print(f"  {qubit_name}: X={bloch['X']:.4f}, Y={bloch['Y']:.4f}, Z={bloch['Z']:.4f}")
+    
+    print(f"\nFidelities with |+> state (from tomography):")
+    for qubit_name, fidelity in fidelities_tomography.items():
+        print(f"  {qubit_name}: F = {fidelity:.4f}")
 
-    # Simple bar plot of ⟨σx⟩, ⟨σy⟩, ⟨σz⟩ per qubit
+    node.results["basis_counts"] = basis_counts
+
     fig, axes = plt.subplots(1, num_qubits, figsize=(5 * num_qubits, 4))
     if num_qubits == 1:
         axes = [axes]
@@ -258,8 +305,8 @@ if node.parameters.load_data_id is None:
         ax.bar(["X", "Y", "Z"], r, alpha=0.7)
         ax.set_ylim(-1.1, 1.1)
         ax.axhline(0, color="black", linewidth=0.5)
-        ax.set_title(f"{qubit.name} – QST ⟨σ⟩")
-        ax.set_ylabel("Average outcome (⟨σ⟩)")
+        ax.set_title(f"{qubit.name} - QST")
+        ax.set_ylabel("Average outcome")
         ax.grid(True, alpha=0.3)
 
     plt.tight_layout()

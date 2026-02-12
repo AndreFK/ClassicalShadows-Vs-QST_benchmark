@@ -1,0 +1,132 @@
+{
+    "created_at": "2025-12-01T19:25:15-06:00",
+    "metadata": {
+        "description": "Classical Shadow Measurement:\nImplements classical shadow protocol by measuring qubits in random Pauli bases.\nTypical Runtime w/Default Params:\n20-30s for all qubits\n5-8s per qubit\n",
+        "run_start": "2025-12-01T19:25:00.702-06:00",
+        "run_end": "2025-12-01T19:25:15.313-06:00",
+        "name": "11_Classical_Shadow",
+        "data_path": "2025-12-01/#131_11_Classical_Shadow_192515"
+    },
+    "data": {
+        "parameters": {
+            "model": {
+                "qubits": [
+                    "q4"
+                ],
+                "use_state_discrimination": true,
+                "shadow_size": 1000,
+                "num_averages": 1,
+                "flux_point_joint_or_independent": "independent",
+                "reset_type_thermal_or_active": "active",
+                "simulate": false,
+                "simulation_duration_ns": 2500,
+                "timeout": 100,
+                "load_data_id": null,
+                "multiplexed": false,
+                "seed": 345324
+            },
+            "schema": {
+                "additionalProperties": false,
+                "properties": {
+                    "qubits": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": [
+                            "q4"
+                        ],
+                        "title": "Qubits"
+                    },
+                    "use_state_discrimination": {
+                        "default": true,
+                        "title": "Use State Discrimination",
+                        "type": "boolean"
+                    },
+                    "shadow_size": {
+                        "default": 1000,
+                        "title": "Shadow Size",
+                        "type": "integer"
+                    },
+                    "num_averages": {
+                        "default": 1,
+                        "title": "Num Averages",
+                        "type": "integer"
+                    },
+                    "flux_point_joint_or_independent": {
+                        "default": "independent",
+                        "enum": [
+                            "joint",
+                            "independent"
+                        ],
+                        "title": "Flux Point Joint Or Independent",
+                        "type": "string"
+                    },
+                    "reset_type_thermal_or_active": {
+                        "default": "active",
+                        "enum": [
+                            "thermal",
+                            "active"
+                        ],
+                        "title": "Reset Type Thermal Or Active",
+                        "type": "string"
+                    },
+                    "simulate": {
+                        "default": false,
+                        "title": "Simulate",
+                        "type": "boolean"
+                    },
+                    "simulation_duration_ns": {
+                        "default": 2500,
+                        "title": "Simulation Duration Ns",
+                        "type": "integer"
+                    },
+                    "timeout": {
+                        "default": 100,
+                        "title": "Timeout",
+                        "type": "integer"
+                    },
+                    "load_data_id": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "default": null,
+                        "title": "Load Data Id"
+                    },
+                    "multiplexed": {
+                        "default": false,
+                        "title": "Multiplexed",
+                        "type": "boolean"
+                    },
+                    "seed": {
+                        "default": 345324,
+                        "title": "Seed",
+                        "type": "integer"
+                    }
+                },
+                "title": "Parameters",
+                "type": "object"
+            }
+        },
+        "outcomes": {
+            "q4": "successful"
+        },
+        "quam": "./quam_state"
+    },
+    "id": 131,
+    "parents": [
+        130
+    ]
+}

@@ -37,7 +37,7 @@ import time
 
 # %% {Node_parameters}
 class Parameters(NodeParameters):
-    qubits: Optional[List[str]] = ["q6"]
+    qubits: Optional[List[str]] = ["q4"]
     use_state_discrimination: bool = True
     shadow_size: int = 1000  # Number of snapshots in the shadow
     num_averages: int = 1  # Number of averages per snapshot
@@ -61,13 +61,13 @@ node = QualibrationNode(name="11_Classical_Shadow", description=description, par
 
 
 # %% {Initialize_QuAM_and_QOP}
-# Class containing tools to help handling units and conversions.
+
 u = unit(coerce_to_integer=True)
-# Instantiate the QuAM class from the state file
+
 machine = QuAM.load()
-# Generate the OPX and Octave configurations
+
 config = machine.generate_config()
-# Open Communication with the QOP
+
 if node.parameters.load_data_id is None:
     qmm = machine.connect()
 
@@ -124,73 +124,62 @@ def apply_circuit_template(qubit: Transmon):
 
 # %% {QUA_program}
 with program() as classical_shadow_individual:
-    snapshot = declare(int)  # QUA variable for snapshot index
-    qubit_idx = declare(int)  # QUA variable for qubit index
-    pauli_id = declare(int)  # QUA variable for Pauli measurement index (0=X, 1=Y, 2=Z)
+    snapshot = declare(int)
+    qubit_idx = declare(int)
+    pauli_id = declare(int) 
     I, I_st, Q, Q_st, n, n_st = qua_declaration(num_qubits=num_qubits)
     state = [declare(int) for _ in range(num_qubits)]
     state_st = [declare_stream() for _ in range(num_qubits)]
     unitary_id_st = [declare_stream() for _ in range(num_qubits)]
     snapshot_st = declare_stream()
-    
-    # Pre-load the unitary_ids array into QUA
+
     unitary_ids_qua = declare(int, value=unitary_ids_array.flatten().tolist())
 
     for i, qubit in enumerate(qubits):
         align()
         
-        # Bring the active qubits to the desired frequency point
         machine.set_all_fluxes(flux_point=flux_point, target=qubit)
         
-        # Loop over snapshots
         with for_(snapshot, 0, snapshot < shadow_size, snapshot + 1):
-            # Get the Pauli measurement index for this qubit and snapshot (same for all averages)
             assign(pauli_id, unitary_ids_qua[snapshot * num_qubits + i])
-            # Save it once per snapshot (not per average)
             save(pauli_id, unitary_id_st[i])
             
-            # Loop over averages for each snapshot
             with for_(n, 0, n < n_avg, n + 1):
-                # Initialize the qubit
                 if reset_type == "active":
                     active_reset(qubit, "readout")
                 else:
                     qubit.resonator.wait(qubit.thermalization_time * u.ns)
                 
                 qubit.align()
-                
-                # Apply the circuit template
+
                 apply_circuit_template(qubit)
                 
                 qubit.align()
-                
-                # Apply basis rotation to measure in the specified Pauli basis
+
                 apply_pauli_basis_rotation(qubit, pauli_id)
                 
                 qubit.align()
-                
-                # Measure in computational basis (Z basis)
+
                 readout_state(qubit, state[i])
                 
-                # Save measurement outcome
                 save(state[i], state_st[i])
             
-            # Save snapshot index for progress tracking
+
             save(snapshot, snapshot_st)
 
     with stream_processing():
         snapshot_st.save("snapshot")
         for i in range(num_qubits):
-            # Buffer by n_avg (average over repetitions), then by shadow_size
+
             state_st[i].buffer(n_avg).map(FUNCTIONS.average()).buffer(shadow_size).save(f"state{i + 1}")
-            # Unitary IDs are saved once per snapshot, so just buffer by shadow_size
+
             unitary_id_st[i].buffer(shadow_size).save(f"unitary_id{i + 1}")
 
 
 with program() as classical_shadow_multiplexed:
-    snapshot = declare(int)  # QUA variable for snapshot index
-    qubit_idx = declare(int)  # QUA variable for qubit index
-    pauli_id = declare(int)  # QUA variable for Pauli measurement index (0=X, 1=Y, 2=Z)
+    snapshot = declare(int)  
+    qubit_idx = declare(int) 
+    pauli_id = declare(int)  
     I, I_st, Q, Q_st, n, n_st = qua_declaration(num_qubits=num_qubits)
     state = [declare(int) for _ in range(num_qubits)]
     state_st = [declare_stream() for _ in range(num_qubits)]
@@ -243,13 +232,11 @@ with program() as classical_shadow_multiplexed:
                 readout_state(qubit, state[i])
                 save(state[i], state_st[i])
         
-        # Save snapshot index for progress tracking
         save(snapshot, snapshot_st)
 
     with stream_processing():
         snapshot_st.save("snapshot")
         for i in range(num_qubits):
-            # Buffer by n_avg (average over repetitions), then by shadow_size
             state_st[i].buffer(n_avg).map(FUNCTIONS.average()).buffer(shadow_size).save(f"state{i + 1}")
             # Unitary IDs are saved once per snapshot, so just buffer by shadow_size
             unitary_id_st[i].buffer(shadow_size).save(f"unitary_id{i + 1}")
@@ -257,7 +244,7 @@ with program() as classical_shadow_multiplexed:
 
 # %% {Simulate_or_execute}
 if node.parameters.simulate:
-    simulation_config = SimulationConfig(duration=100_000)  # in clock cycles
+    simulation_config = SimulationConfig(duration=100_000)
     job = qmm.simulate(config, classical_shadow_individual, simulation_config)
     samples = job.get_simulated_samples()
     fig, ax = plt.subplots(nrows=len(samples.keys()), sharex=True)
@@ -271,7 +258,6 @@ if node.parameters.simulate:
     node.save()
 
 elif node.parameters.load_data_id is None:
-    # Prepare data for saving
     node.results = {}
     with qm_session(qmm, config, timeout=node.parameters.timeout) as qm:
         # Record start time
@@ -282,9 +268,7 @@ elif node.parameters.load_data_id is None:
             job = qm.execute(classical_shadow_multiplexed)
         results = fetching_tool(job, ["snapshot"], mode="live")
         while results.is_processing():
-            # Fetch results
             snapshot = results.fetch_all()[0]
-            # Progress bar
             progress_counter(snapshot, shadow_size, start_time=results.start_time)
         # Record end time after job completes
         end_time = time.time()
@@ -294,7 +278,6 @@ elif node.parameters.load_data_id is None:
 
     # %% {Data_fetching_and_dataset_creation}
     if node.parameters.load_data_id is None:
-        # Fetch the data from the OPX and convert it into a xarray
         ds = fetch_results_as_xarray(
             job.result_handles,
             qubits,
@@ -303,30 +286,33 @@ elif node.parameters.load_data_id is None:
     else:
         node = node.load_from_id(node.parameters.load_data_id)
         ds = node.results["ds"]
-    
-    # Add the dataset to the node
-    node.results = {"ds": ds}
+  
+    node.results["ds"] = ds
 
     # %% {Data_analysis}
-    # Convert state outcomes from 0/1 to -1/1 (classical shadow convention)
     # state=0 (ground) -> outcome=-1, state=1 (excited) -> outcome=1
-    outcomes = 2 * ds["state"] - 1  # Convert 0->-1, 1->1
+    outcomes = 2 * ds["state"] - 1 
     
-    # Get unitary_ids from the dataset
-    # The dataset will have "unitary_id" as the variable name (extracted from "unitary_id1", "unitary_id2", etc.)
+   
     unitary_ids = ds["unitary_id"]
     
-    # Create classical shadow format: (outcomes, unitary_ids)
-    # outcomes: shape (shadow_size, num_qubits) with values -1 or 1
-    # unitary_ids: shape (shadow_size, num_qubits) with values 0, 1, or 2 (X, Y, Z)
-    shadow_outcomes = outcomes.values  # shape: (shadow_size, num_qubits)
-    shadow_unitary_ids = unitary_ids.values  # shape: (shadow_size, num_qubits)
-    
-    # Save results
+    shadow_outcomes = outcomes.values
+    shadow_unitary_ids = unitary_ids.values  
+ 
     node.results["shadow_outcomes"] = shadow_outcomes
     node.results["shadow_unitary_ids"] = shadow_unitary_ids
     node.results["outcomes"] = shadow_outcomes
     node.results["unitary_ids"] = shadow_unitary_ids
+    
+    basis_counts = {}
+    for i, qubit in enumerate(qubits):
+        ids_for_qubit_i = shadow_unitary_ids[i, :]
+        counts = np.bincount(ids_for_qubit_i, minlength=3)
+        basis_counts[qubit.name] = {
+            'X': int(counts[0]),
+            'Y': int(counts[1]),
+            'Z': int(counts[2])
+        }
     
     print(f"Classical shadow collected:")
     print(f"  Shadow size: {shadow_size}")
@@ -335,11 +321,86 @@ elif node.parameters.load_data_id is None:
     print(f"  Unitary IDs shape: {shadow_unitary_ids.shape}")
     print(f"  Outcome range: [{shadow_outcomes.min()}, {shadow_outcomes.max()}]")
     print(f"  Unitary ID range: [{shadow_unitary_ids.min()}, {shadow_unitary_ids.max()}]")
+    print(f"\nBasis counts per qubit:")
+    for qubit_name, counts in basis_counts.items():
+        print(f"  {qubit_name}: X={counts['X']}, Y={counts['Y']}, Z={counts['Z']}")
+    
+    node.results["basis_counts"] = basis_counts
+    
+    shadow_bloch = {}
+    shadow_bloch_vectors = {} 
+    
+    for qi, qubit in enumerate(qubits):
+        ids = shadow_unitary_ids[qi, :]   
+        outs = shadow_outcomes[qi, :]       
+        
+        X_mask = (ids == 0)
+        Y_mask = (ids == 1)
+        Z_mask = (ids == 2)
+        
+        rX = float(outs[X_mask].mean()) if X_mask.any() else 0.0
+        rY = float(outs[Y_mask].mean()) if Y_mask.any() else 0.0
+        rZ = float(outs[Z_mask].mean()) if Z_mask.any() else 0.0
+        
+        shadow_bloch[qubit.name] = {"X": rX, "Y": rY, "Z": rZ}
+        shadow_bloch_vectors[qubit.name] = np.array([rX, rY, rZ], dtype=float)
+    
+    node.results["bloch_vectors_shadow"] = shadow_bloch
+    node.results["bloch_vectors"] = shadow_bloch_vectors
+    
+    print(f"\nBloch vectors from classical shadow:")
+    for qubit_name, bloch in shadow_bloch.items():
+        print(f"  {qubit_name}: X={bloch['X']:.4f}, Y={bloch['Y']:.4f}, Z={bloch['Z']:.4f}")
+    
+    # Pauli matrices and identity
+    sx = np.array([[0, 1],
+                   [1, 0]], dtype=complex)
+    
+    sy = np.array([[0, -1j],
+                   [1j,  0]], dtype=complex)
+    
+    sz = np.array([[1,  0],
+                   [0, -1]], dtype=complex)
+    
+    Id = np.eye(2, dtype=complex)
+    
+    density_matrices_shadow = {}
+    
+    for qubit in qubits:
+        bloch = shadow_bloch[qubit.name]  
+        rX = float(bloch["X"])
+        rY = float(bloch["Y"])
+        rZ = float(bloch["Z"])
+        
+        r_vec = np.array([rX, rY, rZ], dtype=float)
+
+        rho = 0.5 * (Id + rX * sx + rY * sy + rZ * sz)
+        
+        # Convert complex numbers to JSON-serializable format: [real, imag] for each element
+        rho_list = []
+        for row in rho:
+            rho_list.append([[float(z.real), float(z.imag)] for z in row])
+        density_matrices_shadow[qubit.name] = rho_list
+    
+    node.results["density_matrices_shadow"] = density_matrices_shadow
+    
+    # Compute fidelities with |+> state: F = (1 + rX)/2
+    fidelities_shadow = {}
+    for qubit in qubits:
+        rX = float(shadow_bloch[qubit.name]["X"])
+        # For |+> = (|0> + |1>)/sqrt(2), F = (1 + rX)/2
+        fidelities_shadow[qubit.name] = 0.5 * (1.0 + rX)
+    
+    node.results["fidelities_shadow"] = fidelities_shadow
+    
+    print(f"\nFidelities with |+> state (from classical shadow):")
+    for qubit_name, fidelity in fidelities_shadow.items():
+        print(f"  {qubit_name}: F = {fidelity:.4f}")
 
 
 # %% {Plotting}
 if not node.parameters.simulate:
-    # Plot histogram of Pauli measurements
+
     fig, axes = plt.subplots(1, num_qubits, figsize=(5 * num_qubits, 4))
     if num_qubits == 1:
         axes = [axes]
@@ -361,8 +422,8 @@ if not node.parameters.simulate:
         axes = [axes]
 
     for i, (ax, qubit) in enumerate(zip(axes, qubits)):
-        outcomes_i = shadow_outcomes[i, :]       # ±1 values, shape: (shadow_size,)
-        basis_i = shadow_unitary_ids[i, :]       # 0=X,1=Y,2=Z
+        outcomes_i = shadow_outcomes[i, :]       
+        basis_i = shadow_unitary_ids[i, :]    
 
         means = []
         labels = ['X', 'Y', 'Z']
@@ -376,9 +437,9 @@ if not node.parameters.simulate:
         ax.bar(labels, means, alpha=0.7)
         ax.set_ylim(-1.1, 1.1)
         ax.axhline(0, color='black', linewidth=0.5)
-        ax.set_title(f"{qubit.name} - ⟨Outcome⟩ per Pauli Basis")
+        ax.set_title(f"{qubit.name} - Classical Shadow")
         ax.set_xlabel("Pauli Basis")
-        ax.set_ylabel("Average Outcome (⟨σ⟩)")
+        ax.set_ylabel("Average Outcome")
         ax.grid(True, alpha=0.3)
 
     plt.tight_layout()

@@ -1,0 +1,70 @@
+{
+    "execution_time_seconds": 11.055545806884766,
+    "ds": "./ds.h5",
+    "shadow_outcomes": "./arrays.npz#shadow_outcomes",
+    "shadow_unitary_ids": "./arrays.npz#shadow_unitary_ids",
+    "outcomes": "./arrays.npz#outcomes",
+    "unitary_ids": "./arrays.npz#unitary_ids",
+    "basis_counts": {
+        "q4": {
+            "X": 326,
+            "Y": 349,
+            "Z": 325
+        }
+    },
+    "bloch_vectors_shadow": {
+        "q4": {
+            "X": 0.8773006134969326,
+            "Y": 0.025787965616045846,
+            "Z": 0.05846153846153846
+        }
+    },
+    "bloch_vectors": {
+        "q4": "./arrays.npz#bloch_vectors.q4"
+    },
+    "density_matrices_shadow": {
+        "q4": [
+            [
+                [
+                    0.5292307692307693,
+                    0.0
+                ],
+                [
+                    0.4386503067484663,
+                    -0.012893982808022923
+                ]
+            ],
+            [
+                [
+                    0.4386503067484663,
+                    0.012893982808022923
+                ],
+                [
+                    0.4707692307692308,
+                    0.0
+                ]
+            ]
+        ]
+    },
+    "fidelities_shadow": {
+        "q4": 0.9386503067484663
+    },
+    "pauli_distribution_figure": "./pauli_distribution_figure.png",
+    "outcome_figure": "./outcome_figure.png",
+    "initial_parameters": {
+        "qubits": [
+            "q4"
+        ],
+        "use_state_discrimination": true,
+        "shadow_size": 1000,
+        "num_averages": 1,
+        "flux_point_joint_or_independent": "independent",
+        "reset_type_thermal_or_active": "active",
+        "simulate": false,
+        "simulation_duration_ns": 2500,
+        "timeout": 100,
+        "load_data_id": null,
+        "multiplexed": false,
+        "seed": 345324
+    }
+}

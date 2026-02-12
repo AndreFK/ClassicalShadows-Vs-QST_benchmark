@@ -1,0 +1,64 @@
+{
+    "execution_time_seconds": 9.933056831359863,
+    "bloch_vectors": {
+        "q4": "./arrays.npz#bloch_vectors.q4"
+    },
+    "bloch_vectors_tomography": {
+        "q4": {
+            "X": 0.8959999999999999,
+            "Y": -0.030000000000000027,
+            "Z": -0.06399999999999995
+        }
+    },
+    "density_matrices": {
+        "q4": "./arrays.npz#density_matrices.q4"
+    },
+    "density_matrices_tomography": {
+        "q4": [
+            [
+                [
+                    0.468,
+                    0.0
+                ],
+                [
+                    0.44799999999999995,
+                    0.015000000000000013
+                ]
+            ],
+            [
+                [
+                    0.44799999999999995,
+                    -0.015000000000000013
+                ],
+                [
+                    0.532,
+                    0.0
+                ]
+            ]
+        ]
+    },
+    "fidelities_tomography": {
+        "q4": 0.948
+    },
+    "basis_counts": {
+        "q4": {
+            "X": 1000,
+            "Y": 1000,
+            "Z": 1000
+        }
+    },
+    "figure": "./figure.png",
+    "initial_parameters": {
+        "qubits": [
+            "q4"
+        ],
+        "use_state_discrimination": true,
+        "num_shots_per_basis": 1000,
+        "flux_point_joint_or_independent": "independent",
+        "reset_type_thermal_or_active": "active",
+        "simulate": false,
+        "simulation_duration_ns": 2500,
+        "timeout": 100,
+        "load_data_id": null
+    }
+}
